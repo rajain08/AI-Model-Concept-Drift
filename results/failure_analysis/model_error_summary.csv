@@ -1,0 +1,7 @@
+model,dataset,test_messages,false_positives,false_negatives,invalid_outputs,total_errors
+Baseline,UCI,1031,252,4,2,258
+Baseline,Super SMS,2000,254,25,0,279
+LOMO,UCI,1031,132,55,0,187
+LOMO,Super SMS,2000,139,334,0,473
+LORA,UCI,1031,4,11,0,15
+LORA,Super SMS,2000,1,26,0,27

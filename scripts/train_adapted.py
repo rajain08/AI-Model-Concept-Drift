@@ -40,10 +40,11 @@ import os
 import random
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
-MPL_CACHE = Path("/tmp/matplotlib_cache")
+MPL_CACHE = Path(tempfile.gettempdir()) / "matplotlib_cache"
 MPL_CACHE.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(MPL_CACHE))
 # Allow Apple Silicon MPS to utilize unified memory without premature OOM watermark abort

@@ -214,8 +214,9 @@ def write_window_metrics(rows, path):
 
 
 def git_commit():
+    root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
+        ["git", f"--git-dir={root / '.git'}", f"--work-tree={root}", "rev-parse", "HEAD"],
         capture_output=True, text=True
     )
     return result.stdout.strip() if result.returncode == 0 else None

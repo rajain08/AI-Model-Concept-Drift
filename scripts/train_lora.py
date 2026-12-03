@@ -33,10 +33,11 @@ import gc
 import json
 import math
 import os
+import tempfile
 import time
 from pathlib import Path
 
-MPL_CACHE = Path("/tmp/matplotlib_cache")
+MPL_CACHE = Path(tempfile.gettempdir()) / "matplotlib_cache"
 MPL_CACHE.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(MPL_CACHE))
 os.environ.setdefault("PYTORCH_MPS_HIGH_WATERMARK_RATIO", "0.0")
@@ -238,21 +239,25 @@ def train_and_evaluate_lora(
         model_dtype = torch.float16
 
     resolved_model_name = args.model_name
+    # Step 7 supplies an immutable revision and disables the legacy model fallback.
+    model_revision = getattr(args, "model_revision", None)
     print(f"Loading tokenizer and base model: {resolved_model_name} ...")
     try:
         tokenizer = AutoTokenizer.from_pretrained(
             resolved_model_name,
+            revision=model_revision,
             token=hf_token,
-            trust_remote_code=True,
+            trust_remote_code=False,
         )
         model = AutoModelForSequenceClassification.from_pretrained(
             resolved_model_name,
+            revision=model_revision,
             num_labels=2,
             id2label=ID2LABEL,
             label2id=LABEL2ID,
             dtype=model_dtype,
             token=hf_token,
-            trust_remote_code=True,
+            trust_remote_code=False,
             low_cpu_mem_usage=True,
         )
     except OSError as exc:
@@ -260,6 +265,7 @@ def train_and_evaluate_lora(
         if (
             ("gated repo" in err_msg or "401" in err_msg or "unauthorized" in err_msg)
             and resolved_model_name != FALLBACK_UNGATED_MODEL
+            and getattr(args, "allow_model_fallback", True)
         ):
             print(
                 f"   [Note] '{resolved_model_name}' is gated. "
@@ -269,7 +275,7 @@ def train_and_evaluate_lora(
             args.model_name = resolved_model_name
             tokenizer = AutoTokenizer.from_pretrained(
                 resolved_model_name,
-                trust_remote_code=True,
+                trust_remote_code=False,
             )
             model = AutoModelForSequenceClassification.from_pretrained(
                 resolved_model_name,
@@ -277,12 +283,15 @@ def train_and_evaluate_lora(
                 id2label=ID2LABEL,
                 label2id=LABEL2ID,
                 dtype=model_dtype,
-                trust_remote_code=True,
+                trust_remote_code=False,
                 low_cpu_mem_usage=True,
             )
         else:
             raise
 
+    loaded_revision = getattr(model.config, "_commit_hash", None)
+    if model_revision and loaded_revision != model_revision:
+        raise ValueError(f"Loaded model revision {loaded_revision} differs from requested {model_revision}")
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     if model.config.pad_token_id is None:
@@ -418,7 +427,7 @@ def train_and_evaluate_lora(
                         "message_id": batch["message_ids"][i],
                         "label": batch["label_strs"][i],
                         "prediction": ID2LABEL[pred_id],
-                        "spam_probability": round(spam_prob, 6),
+                        "spam_probability": spam_prob,
                     })
 
                 del input_ids, attention_mask, labels, outputs, logits, probs, preds
@@ -590,6 +599,8 @@ def train_and_evaluate_lora(
     total_gpu_seconds = active_gpu_train_seconds + val_cal_sec + uci_eval_sec + super_eval_sec
     compute_stats = {
         **hw_info,
+        "model_name": resolved_model_name,
+        "model_revision": loaded_revision,
         "optimizer": "adamw_lora",
         "class_weighted_loss": args.class_weighted_loss,
         "spam_loss_weight": round(spam_weight, 4),
@@ -598,6 +609,8 @@ def train_and_evaluate_lora(
         "dtype": str(model_dtype).replace("torch.", ""),
         "training_compute_seconds": round(active_gpu_train_seconds, 2),
         "training_wall_seconds": round(total_train_wall_seconds, 2),
+        "validation_calibration_seconds": round(val_cal_sec, 2),
+        "optimizer_steps": global_step,
         "uci_test_eval_seconds": round(uci_eval_sec, 2),
         "super_sms_test_eval_seconds": round(super_eval_sec, 2),
         "total_gpu_compute_seconds": round(total_gpu_seconds, 2),

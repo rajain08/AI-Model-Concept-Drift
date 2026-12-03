@@ -1,5 +1,31 @@
 # AI-Model-Concept-Drift
 
+## Clone and run
+
+From a fresh clone, run these commands in PowerShell from the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\run_data_pipeline.py
+```
+
+The pipeline runs:
+
+```text
+download -> clean/split -> build stream -> load SQLite warehouse
+```
+
+It writes the local warehouse and operational evidence to `warehouse/`:
+
+- `concept_drift.sqlite`: SQLite warehouse
+- `concept_drift.manifest.json`: source hashes, table schemas, and row counts
+- `pipeline.log`: timestamped stage output, failures, and retry messages
+
+Generated datasets and warehouse files are intentionally ignored by Git. The
+raw-data manifest and source code are the reproducible project inputs.
+
 ## Concept drift benchmark
 
 See [BENCHMARK_README.md](BENCHMARK_README.md) for the benchmark protocol,
@@ -32,3 +58,9 @@ already contains a stepwise gradual transition: Super SMS represents 10%, 25%,
 50%, and 75% of windows 6-9, followed by 100% in windows 10-14. An explicit
 transition-width parameter or comparison across different widths has not been
 evaluated. No additional run is required for the existing gradual schedule.
+
+## Step 8 ablation study & pretrained LoRA adapter
+
+- **Ablation study (window size $W$ & detector threshold quantile $q$):** Run `python scripts/run_ablation.py` or see [results/ablation/ABLATION_REPORT.md](results/ablation/ABLATION_REPORT.md).
+- **Failure analysis:** See [FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md).
+- **Trained LoRA adapter (Seed 29822):** Available on GitHub Releases at [v1.0-lora-adapter](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.0-lora-adapter) (`lora_adapter_seed29822.zip`).

@@ -63,4 +63,13 @@ evaluated. No additional run is required for the existing gradual schedule.
 
 - **Ablation study (window size $W$ & detector threshold quantile $q$):** Run `python scripts/run_ablation.py` or see [results/ablation/ABLATION_REPORT.md](results/ablation/ABLATION_REPORT.md).
 - **Failure analysis:** See [FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md).
-- **Trained LoRA adapter (Seed 29822):** Available on GitHub Releases at [v1.0-lora-adapter](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.0-lora-adapter) (`lora_adapter_seed29822.zip`).
+- **Trained LoRA adapter (Seed 29822):** Download `lora_adapter_seed29822.zip` from GitHub Releases at [v1.0-lora-adapter](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.0-lora-adapter) and evaluate on held-out UCI (`1,031` rows) and Super SMS (`2,000` rows) without retraining:
+
+```bash
+python scripts/evaluate_lora_adapter.py \
+  --eval-only \
+  --adapter-path lora_adapter_seed29822.zip \
+  --output-dir results/lora_eval_seed29822
+```
+
+*(Works natively on **Apple Silicon Mac MPS**, **NVIDIA CUDA**, or **CPU** via `--device auto|mps|cuda|cpu` in `bfloat16`; accepts the downloaded `.zip` directly, an extracted adapter directory, or `adapter_model.pt`; automatically reuses any saved decision threshold or defaults to `0.50`; add `--limit 16` for a quick smoke check.)*

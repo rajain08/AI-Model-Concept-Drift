@@ -1,6 +1,18 @@
-# Install a CUDA-enabled PyTorch build on the approved GPU host first.
-# CPU preflight needs only requirements.txt; it never imports torch/transformers.
--r requirements.txt
-torch>=2.5,<3
-transformers>=4.56,<5
-accelerate>=1.0,<2
+# GPU benchmark environment (RunPod, NVIDIA CUDA). Install the CUDA build of
+# PyTorch first, e.g.:
+#   pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+# then: pip install -r requirements-lora.txt
+# torch/transformers/accelerate match the versions recorded in LORA_README.md.
+# This file is standalone because requirements.txt pins the Mac-verified
+# transformers 5.x, which the benchmark trainer was not run with.
+ftfy==6.3.1
+PyYAML==6.0.3
+wcwidth==0.9.2
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+scipy==1.18.1
+scikit-learn==1.9.1
+torch==2.8.0
+transformers==4.57.6
+accelerate==1.16.0

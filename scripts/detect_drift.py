@@ -252,14 +252,34 @@ def load_stream(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def get_error_stream(stream: list[dict], predictions_path: Path, metrics_path: Path) -> list[int]:
+def load_excluded_ids(run_info_path: Path | None, stream: list[dict]) -> set[str]:
+    # evaluate_windows.py does not score stream messages that are also 15-shot prompt
+    # examples, and records their IDs in run_info.json as "overlap_ids".
+    if run_info_path is None or not run_info_path.exists():
+        return set()
+    with run_info_path.open(encoding="utf-8") as f:
+        excluded = set(json.load(f).get("overlap_ids", []))
+    unknown = excluded - {row["message_id"] for row in stream}
+    if unknown:
+        raise ValueError(f"run_info.json lists excluded IDs that are not in the stream: {sorted(unknown)[:5]}")
+    return excluded
+
+
+def get_error_stream(stream: list[dict], predictions_path: Path, metrics_path: Path,
+                     run_info_path: Path | None = None) -> list[int | None]:
     # Aggregate accuracy cannot reconstruct the sequence required by ADWIN.
+    # Only the prompt-example IDs recorded in run_info.json may be missing; they are
+    # returned as None (not scored) rather than invented as correct or incorrect.
     from benchmark_common import read_csv, validate_predictions
     if not predictions_path.exists():
         raise FileNotFoundError(f"Actual per-message predictions required: {predictions_path}")
     predictions = read_csv(predictions_path)
-    validate_predictions(predictions, stream, stream=True)
-    return [int(row["prediction"] != row["label"]) for row in predictions]
+    # An excluded ID that does have a prediction is scored normally.
+    excluded = load_excluded_ids(run_info_path, stream) - {row["message_id"] for row in predictions}
+    scored = [row for row in stream if row["message_id"] not in excluded]
+    validate_predictions(predictions, scored, stream=True)
+    errors = {row["message_id"]: int(row["prediction"] != row["label"]) for row in predictions}
+    return [errors.get(row["message_id"]) for row in stream]
 
 #Main Pipeline
 
@@ -334,8 +354,12 @@ def main():
     print(f"Calibrated MMD Threshold: {mmd_threshold:.4f} (max pre-drift cross-window: {max_pre_mmd:.4f})")
 
     #Load Error Stream for ADWIN
-    error_stream = get_error_stream(stream, args.predictions_path, WINDOW_METRICS_PATH)
-    print(f"Error stream length: {len(error_stream)} (overall error rate: {np.mean(error_stream):.2%})")
+    error_stream = get_error_stream(stream, args.predictions_path, WINDOW_METRICS_PATH,
+                                    args.predictions_path.parent / "run_info.json")
+    scored_errors = [err for err in error_stream if err is not None]
+    print(f"Error stream length: {len(scored_errors)} scored of {len(error_stream)} "
+          f"(skipped prompt examples: {len(error_stream) - len(scored_errors)}; "
+          f"overall error rate: {np.mean(scored_errors):.2%})")
 
     #Evaluate Detectors across the Stream
     print("\nEvaluating Detectors Across Stream Windows (1 to 14)")
@@ -354,6 +378,8 @@ def main():
 
         window_alerted = False
         for step_offset, err in enumerate(w_errors):
+            if err is None:  # prompt example, not scored
+                continue
             curr_pos = int(w_msgs[step_offset]["stream_position"])
             detected = adwin.add_element(float(err))
             if detected:

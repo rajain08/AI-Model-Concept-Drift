@@ -13,6 +13,8 @@ results/benchmark_runs/
 *predictions.csv
 *.safetensors
 *.pt
+lora_adapter_*.zip
+results/lora_eval_*/
 results/**/adapted_model/tokenizer.json
 results/**/lora_adapter/tokenizer.json
 .DS_Store

@@ -18,18 +18,23 @@
 
 | Metric | UCI | Super SMS |
 |---|---:|---:|
-| Accuracy | 75.46% | 86.25% |
-| Spam precision | 33.42% | 79.69% |
-| Spam recall | 96.88% | 97.30% |
-| Spam F1 | 49.70% | 87.62% |
+| Accuracy | 74.98% | 86.05% |
+| Spam precision | 32.98% | 79.33% |
+| Spam recall | 96.88% | 97.50% |
+| Spam F1 | 49.21% | 87.48% |
 | Invalid responses | 2 | 0 |
+
+These are the official baseline values in `metrics.json`. Other runs of the
+same command have scored UCI 75.46% / 49.70% F1 and Super SMS 86.25% /
+87.62% F1 (5-6 messages different) because Ollama output varies slightly
+across machines and versions; see BASELINE_README.md.
 
 ## Comparison with Hur et al. (2026), Table 16
 
 | Dataset | Published accuracy | Local accuracy |
 |---|---:|---:|
-| UCI | 91.35% | 75.46% |
-| Super SMS | 72.15% | 86.25% |
+| UCI | 91.35% | 74.98% |
+| Super SMS | 72.15% | 86.05% |
 
 The local results differ substantially from the
 published values.

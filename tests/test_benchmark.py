@@ -282,6 +282,36 @@ class DetectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 get_error_stream(stream, path / "predictions.csv", path / "metrics.csv")
 
+    def test_legacy_detector_skips_only_recorded_prompt_examples(self):
+        from detect_drift import get_error_stream
+        stream, _, _, _, _ = fixture()
+        excluded = {"stream-3", "stream-40"}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            write_json(path / "run_info.json", {"overlap_ids": sorted(excluded)})
+            scored = [r for r in stream if r["message_id"] not in excluded]
+            write_csv(path / "predictions.csv", predictions(scored))
+            errors = get_error_stream(stream, path / "predictions.csv", path / "metrics.csv", path / "run_info.json")
+            self.assertEqual(len(errors), len(stream))
+            self.assertEqual([r["message_id"] for r, e in zip(stream, errors) if e is None], ["stream-3", "stream-40"])
+            self.assertTrue(all(e == 0 for e in errors if e is not None))
+            # Full coverage is still accepted when run_info.json lists exclusions.
+            write_csv(path / "predictions.csv", predictions(stream))
+            full = get_error_stream(stream, path / "predictions.csv", path / "metrics.csv", path / "run_info.json")
+            self.assertTrue(all(e == 0 for e in full))
+            # Any other missing message is still rejected.
+            write_csv(path / "predictions.csv", predictions(scored)[:-1])
+            with self.assertRaises(ValueError):
+                get_error_stream(stream, path / "predictions.csv", path / "metrics.csv", path / "run_info.json")
+            # Without run_info.json, the skipped prompt examples are not allowed.
+            write_csv(path / "predictions.csv", predictions(scored))
+            with self.assertRaises(ValueError):
+                get_error_stream(stream, path / "predictions.csv", path / "metrics.csv")
+            # run_info.json may not excuse IDs that are not in the stream.
+            write_json(path / "run_info.json", {"overlap_ids": ["not-in-stream"]})
+            with self.assertRaises(ValueError):
+                get_error_stream(stream, path / "predictions.csv", path / "metrics.csv", path / "run_info.json")
+
 
 class IntegrationTests(unittest.TestCase):
     def test_completed_model_seed_statistics_exclude_partial_holdouts(self):

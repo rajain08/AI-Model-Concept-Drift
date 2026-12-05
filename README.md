@@ -1,30 +1,136 @@
 # AI-Model-Concept-Drift
 
-## Clone and run
+## Reproduce the results
 
-From a fresh clone, run these commands in PowerShell from the repository root:
+**You need:** Python 3.12, [Ollama](https://ollama.com), about 12 GB of free
+disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+Commands are for macOS / Linux. Windows notes are at the end of this section.
+
+### 1. Set up (~5 min)
+
+```bash
+git clone https://github.com/rajain08/AI-Model-Concept-Drift.git
+cd AI-Model-Concept-Drift
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-python scripts\run_data_pipeline.py
 ```
 
-The pipeline runs:
+If you open a new terminal later, `cd` into the folder and run
+`source .venv/bin/activate` again.
 
-```text
-download -> clean/split -> build stream -> load SQLite warehouse
+### 2. Build the data (~5 s)
+
+```bash
+python scripts/run_data_pipeline.py
 ```
 
-It writes the local warehouse and operational evidence to `warehouse/`:
+> **Expected last line:** `Pipeline succeeded: {'messages': 15158, 'stream_messages': 2800, 'stream_windows': 14}`
 
-- `concept_drift.sqlite`: SQLite warehouse
-- `concept_drift.manifest.json`: source hashes, table schemas, and row counts
-- `pipeline.log`: timestamped stage output, failures, and retry messages
+### 3. Download the Ollama model (~1 min)
 
-Generated datasets and warehouse files are intentionally ignored by Git. The
-raw-data manifest and source code are the reproducible project inputs.
+Open the Ollama app first and keep it open for steps 3–5.
+
+```bash
+ollama pull llama3.2:3b
+```
+
+### 4. Baseline (~15 min)
+
+```bash
+python scripts/evaluate_baseline.py --output-dir results/baseline_full
+```
+
+> **Expected:** spam `f1` of about **0.49** for UCI and **0.875** for Super SMS.
+> Results can differ by up to 0.005 from the official ones because Ollama varies
+> slightly between machines (see `BASELINE_README.md`).
+
+### 5. Window baseline (~11 min)
+
+```bash
+python scripts/evaluate_windows.py --output-dir results/window_baseline
+```
+
+> **Expected last window:** `Window 14 (post_drift): n=200, accuracy=80.50%, F1=66.67%`
+
+### 6. Drift detection (~5 s)
+
+```bash
+python scripts/detect_drift.py
+```
+
+> **Expected summary table:** ADWIN `None`, KS window `8`, PSI window `9`, MMD window `7`,
+> all with `0` false alarms.
+
+### 7. LoRA adapter (~10 min)
+
+```bash
+curl -L -o lora_adapter_seed29822.zip \
+  https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.0-lora-adapter/lora_adapter_seed29822.zip
+
+python scripts/evaluate_lora_adapter.py \
+  --eval-only \
+  --adapter-path lora_adapter_seed29822.zip \
+  --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
+  --output-dir results/lora_eval_seed29822
+```
+
+The first run downloads the Llama model (6.5 GB). The `unauthenticated
+requests` warning and the `score.weight | MISSING` message are normal.
+
+> **Expected:** `[uci_test] ... F1=93.98%` and `[super_sms_test] ... F1=98.63%`
+
+### 8. Benchmark LoRA adapters, 3 seeds (~20 min)
+
+```bash
+mkdir -p benchmark_adapters
+for seed in 29822 29823 29824; do
+  curl -L -o benchmark_adapters/lora_adapter_seed$seed.zip \
+    https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.1-benchmark-adapters/lora_adapter_seed$seed.zip
+  python scripts/evaluate_lora_adapter.py \
+    --eval-only \
+    --adapter-path benchmark_adapters/lora_adapter_seed$seed.zip \
+    --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
+    --output-dir results/lora_eval_bench_$seed
+done
+```
+
+> **Expected spam F1:**
+>
+> | Seed | UCI | Super SMS |
+> |---|---|---|
+> | 29822 | 94.21% | 98.70% |
+> | 29823 | 92.25% | 98.55% |
+> | 29824 | 93.50% | 98.38% |
+>
+> On a Mac, a seed can be off by one message (up to ~0.4 points). That is normal.
+
+### 9. Ablation study (~1 min)
+
+```bash
+python scripts/run_ablation.py
+```
+
+> **Expected:** `git diff --ignore-cr-at-eol results/ablation/` shows only the
+> `runtime_seconds` line changing.
+
+### Notes
+
+- Steps 4–9 overwrite some committed files in `results/`. To put the
+  originals back: `git checkout -- results/`
+- **Windows (PowerShell):** activate with `.\.venv\Scripts\Activate.ps1`, use
+  `python` instead of `python3`, and use `\` in paths. For steps 7–8, download
+  the ZIPs from the
+  [v1.0](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.0-lora-adapter)
+  and [v1.1](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.1-benchmark-adapters)
+  release pages, then run the `python` command once per ZIP.
+- The data step writes a local SQLite warehouse and log to `warehouse/`.
+  Generated data is not committed; the raw-data hashes in
+  `data/raw/manifest.json` are checked on every run.
+- `requirements.txt` is the verified Mac setup. `requirements-lora.txt` is the
+  RunPod CUDA setup used to train the benchmark adapters.
+
 
 ## Concept drift benchmark
 
@@ -69,6 +175,7 @@ evaluated. No additional run is required for the existing gradual schedule.
 python scripts/evaluate_lora_adapter.py \
   --eval-only \
   --adapter-path lora_adapter_seed29822.zip \
+  --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
   --output-dir results/lora_eval_seed29822
 ```
 

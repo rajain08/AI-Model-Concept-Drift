@@ -55,15 +55,24 @@ python scripts/plot_baseline.py
 
 ## Results
 
+Official baseline (`results/baseline_full/metrics.json`, team rerun agreed
+at team meeting 2; used as the reference in the LoRA and fine-tuning reports):
+
 UCI test set (1,031 messages):
-- Accuracy: 75.46%
-- Spam F1: 49.70%
+- Accuracy: 74.98%
+- Spam F1: 49.21%
 - Invalid model responses: 2
 
 Super SMS test set (2,000 messages):
-- Accuracy: 86.25%
-- Spam F1: 87.62%
+- Accuracy: 86.05%
+- Spam F1: 87.48%
 - Invalid model responses: 0
+
+Run-to-run variation: Ollama at temperature 0 is not bit-identical across
+machines and Ollama versions. The first run (Ollama 0.40.6) and the December
+2026 reproducibility check (Apple M4, Ollama 0.40.19) both got UCI 75.46% /
+49.70% and Super SMS 86.25% / 87.62%, a difference of 5 UCI and 6 Super SMS
+messages from the official run (under 0.5 points of F1).
 
 ## Limitations
 

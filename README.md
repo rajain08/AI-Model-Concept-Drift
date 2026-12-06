@@ -5,7 +5,8 @@
 **You need:** Python 3.12, [Ollama](https://ollama.com), about 12 GB of free
 disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 
-Commands are for macOS / Linux. Windows notes are at the end of this section.
+Commands are for macOS / Linux. On Windows, use PowerShell: steps 2–6 and 9
+work as written, and steps 1, 7 and 8 have a Windows version below them.
 
 ### 1. Set up (~5 min)
 
@@ -17,8 +18,20 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-If you open a new terminal later, `cd` into the folder and run
-`source .venv/bin/activate` again.
+Windows (PowerShell):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force   # allows the activate script
+git clone https://github.com/rajain08/AI-Model-Concept-Drift.git
+cd AI-Model-Concept-Drift
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+If you open a new terminal later, `cd` into the folder and activate the
+environment again (`source .venv/bin/activate`, or
+`.\.venv\Scripts\Activate.ps1` on Windows).
 
 ### 2. Build the data (~5 s)
 
@@ -76,6 +89,18 @@ python scripts/evaluate_lora_adapter.py \
   --output-dir results/lora_eval_seed29822
 ```
 
+Windows (PowerShell):
+
+```powershell
+curl.exe -L -o lora_adapter_seed29822.zip https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.0-lora-adapter/lora_adapter_seed29822.zip
+python scripts\evaluate_lora_adapter.py --eval-only --adapter-path lora_adapter_seed29822.zip --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir results\lora_eval_seed29822
+```
+
+Steps 7–8 need a GPU (Apple Silicon or NVIDIA). On Windows, pip installs a
+CPU-only PyTorch: with an NVIDIA GPU, first install the CUDA build of PyTorch
+(see [pytorch.org](https://pytorch.org/get-started/locally/)). Without a GPU,
+the model runs on the CPU, needs about 16 GB of free RAM, and takes hours.
+
 The first run downloads the Llama model (6.5 GB). The `unauthenticated
 requests` warning and the `score.weight | MISSING` message are normal.
 
@@ -94,6 +119,16 @@ for seed in 29822 29823 29824; do
     --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
     --output-dir results/lora_eval_bench_$seed
 done
+```
+
+Windows (PowerShell):
+
+```powershell
+mkdir benchmark_adapters
+foreach ($seed in 29822, 29823, 29824) {
+  curl.exe -L -o "benchmark_adapters\lora_adapter_seed$seed.zip" "https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.1-benchmark-adapters/lora_adapter_seed$seed.zip"
+  python scripts\evaluate_lora_adapter.py --eval-only --adapter-path "benchmark_adapters\lora_adapter_seed$seed.zip" --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir "results\lora_eval_bench_$seed"
+}
 ```
 
 > **Expected spam F1:**
@@ -119,12 +154,6 @@ python scripts/run_ablation.py
 
 - Steps 4–9 overwrite some committed files in `results/`. To put the
   originals back: `git checkout -- results/`
-- **Windows (PowerShell):** activate with `.\.venv\Scripts\Activate.ps1`, use
-  `python` instead of `python3`, and use `\` in paths. For steps 7–8, download
-  the ZIPs from the
-  [v1.0](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.0-lora-adapter)
-  and [v1.1](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.1-benchmark-adapters)
-  release pages, then run the `python` command once per ZIP.
 - The data step writes a local SQLite warehouse and log to `warehouse/`.
   Generated data is not committed; the raw-data hashes in
   `data/raw/manifest.json` are checked on every run.

@@ -188,8 +188,14 @@ python scripts/run_ablation.py
 - The data step writes a local SQLite warehouse and log to `warehouse/`.
   Generated data is not committed; the raw-data hashes in
   `data/raw/manifest.json` are checked on every run.
-- `requirements.txt` is the verified Mac setup. `requirements-lora.txt` is the
-  RunPod CUDA setup used to train the benchmark adapters.
+- Environment files:
+  - `requirements.txt`: the direct dependencies, pinned (used in step 1).
+  - `requirements-lock.txt`: lockfile with every package, including
+    dependencies, at the exact version of the verified run. For an identical
+    environment, install it instead in step 1:
+    `python -m pip install -r requirements-lock.txt`
+  - `requirements-lora.txt`: the RunPod CUDA setup used to train the benchmark
+    adapters.
 
 
 ## Concept drift benchmark

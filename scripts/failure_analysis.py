@@ -1,14 +1,32 @@
+"""Step 9 failure analysis from saved predictions (no model inference).
 
+Inputs are processed.zip and predictions_data.zip from the
+v1.2-failure-analysis-data GitHub release, placed in the repository root
+by default.
+
+    python scripts/failure_analysis.py
+"""
+
+import argparse
 from pathlib import Path
 from zipfile import ZipFile
 from io import BytesIO
 import re
+import matplotlib
+matplotlib.use("Agg")
 import pandas as pd
 import matplotlib.pyplot as plt
 
-ROOT = Path.home() / "Downloads"
-OUT = ROOT / "step9_failure_analysis"
-OUT.mkdir(exist_ok=True)
+REPO = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--input-dir", type=Path, default=REPO,
+                    help="Folder containing processed.zip and predictions_data.zip")
+parser.add_argument("--output-dir", type=Path, default=REPO / "results" / "failure_analysis")
+args = parser.parse_args()
+
+ROOT = args.input_dir
+OUT = args.output_dir
+OUT.mkdir(parents=True, exist_ok=True)
 
 # Read saved predictions and cleaned datasets.
 # No model training or inference is required.

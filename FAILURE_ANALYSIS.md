@@ -59,3 +59,5 @@ The analysis script requires the cleaned-data and prediction ZIP files to be ava
 ## Reproducibility
 
 The analysis can be reproduced with `scripts/failure_analysis.py`, using the cleaned test datasets and the saved predictions for baseline, LOMO, and LoRA. The script verifies message IDs and labels before generating the error summaries and charts.
+
+The input files (`processed.zip` and `predictions_data.zip`) are published in the [v1.2-failure-analysis-data release](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.2-failure-analysis-data) with their SHA-256 checksums. Download both into the repository root and run `python scripts/failure_analysis.py` (step 10 of the README). The regenerated `model_error_summary.csv` and `failure_category_distribution.csv` match the committed files exactly. The files listing individual messages are written locally and are not committed.

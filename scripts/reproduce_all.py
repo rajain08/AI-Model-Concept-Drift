@@ -1,4 +1,4 @@
-"""Run every reproduction step and compare the results with the committed ones.
+"""Run reproduction steps 2-10 and compare the results with the committed ones.
 
 Usage (from the repository root, with the virtual environment active):
 
@@ -41,10 +41,16 @@ ADAPTER_SHA256 = {
     29824: "9086d8fd836cad6a3c46ed4bfa33ad8db0b7663dafd9378e6dd03b7dd96fc280",
 }
 
+# SHA-256 of the v1.2-failure-analysis-data release files (from the release notes).
+FAILURE_DATA_SHA256 = {
+    "processed.zip": "2559e54b2fdc32031bf36e78210b074a25a7b0594250faba9c4644410a2fcdc1",
+    "predictions_data.zip": "110b10ac4eef2a6521774c06c96e99476718ddd85a5202848aa497cf2305009d",
+}
+
 # Model outputs vary slightly across hardware; deterministic steps must match exactly.
 F1_TOLERANCE = 0.01  # 1 percentage point
 
-STEPS = ("env", "data", "baseline", "windows", "drift", "lora", "benchmark", "ablation")
+STEPS = ("env", "data", "baseline", "windows", "drift", "lora", "benchmark", "ablation", "failure")
 STEP_TITLES = {
     "env": "0. Environment",
     "data": "2. Data",
@@ -54,6 +60,7 @@ STEP_TITLES = {
     "lora": "7. LoRA adapter",
     "benchmark": "8. Benchmark adapters",
     "ablation": "9. Ablation study",
+    "failure": "10. Failure analysis",
 }
 
 
@@ -295,6 +302,20 @@ class Reproduction:
                      "threshold_ablation.csv", "threshold_summary.csv"):
             same = self.read_rows(out / name) == self.read_rows(RESULTS / "ablation" / name)
             self.check("ablation", name, "identical" if same else "different", "identical",
+                       "PASS" if same else "FAIL")
+
+    def step_failure(self, args) -> None:
+        from benchmark_common import sha256
+        for name, expected_sha in FAILURE_DATA_SHA256.items():
+            path = self.download(f"{RELEASES}/v1.2-failure-analysis-data/{name}", ROOT / name)
+            got_sha = sha256(path)
+            self.check("failure", f"{name} SHA-256", got_sha[:12] + "...", expected_sha[:12] + "...",
+                       "PASS" if got_sha == expected_sha else "FAIL")
+        out = self.out / "failure_analysis"
+        self.run_script("scripts/failure_analysis.py", "--input-dir", str(ROOT), "--output-dir", str(out))
+        for name in ("model_error_summary.csv", "failure_category_distribution.csv"):
+            same = self.read_rows(out / name) == self.read_rows(RESULTS / "failure_analysis" / name)
+            self.check("failure", name, "identical" if same else "different", "identical",
                        "PASS" if same else "FAIL")
 
     # ---------- report ----------

@@ -6,12 +6,12 @@
 disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 
 Commands are for macOS / Linux. On Windows, use PowerShell: steps 2–6 and 9
-work as written, and steps 1, 7 and 8 have a Windows version below them.
+work as written, and steps 1, 7, 8 and 10 have a Windows version below them.
 
 > [!TIP]
-> **Two ways to run it:** follow steps 1–9 one at a time, or do step 1 and then
+> **Two ways to run it:** follow steps 1–10 one at a time, or do step 1 and then
 > run everything else with one command. See
-> [Shortcut](#shortcut-run-steps-2-to-9-with-one-command).
+> [Shortcut](#shortcut-run-steps-2-to-10-with-one-command).
 
 ### 1. Set up (~5 min)
 
@@ -44,7 +44,7 @@ If you open a new terminal later, `cd` into the folder and activate the
 environment again (`source .venv/bin/activate`, or
 `.\.venv\Scripts\Activate.ps1` on Windows).
 
-### Shortcut: run steps 2 to 9 with one command
+### Shortcut: run steps 2 to 10 with one command
 
 > [!TIP]
 > After step 1, open the Ollama app, then run (same command on macOS and Windows):
@@ -53,7 +53,7 @@ environment again (`source .venv/bin/activate`, or
 > python scripts/reproduce_all.py
 > ```
 >
-> It runs steps 2–9, compares every result with the committed one, and ends
+> It runs steps 2–10, compares every result with the committed one, and ends
 > with a PASS/FAIL table. The table is also saved to
 > `results/reproduction/REPORT.md` with your computer, package and Ollama
 > versions. Your results go to `results/reproduction/`, so the committed files
@@ -62,7 +62,7 @@ environment again (`source .venv/bin/activate`, or
 > - No GPU: `python scripts/reproduce_all.py --skip lora benchmark`
 > - Rerun only some steps: `python scripts/reproduce_all.py --only drift ablation`
 
-Or follow steps 2–9 one at a time below.
+Or follow steps 2–10 one at a time below.
 
 ### 2. Build the data (~5 s)
 
@@ -181,9 +181,36 @@ python scripts/run_ablation.py
 > **Expected:** `git diff --ignore-cr-at-eol results/ablation/` shows only the
 > `runtime_seconds` line changing.
 
+### 10. Failure analysis (~10 s)
+
+Uses the saved predictions from the
+[v1.2-failure-analysis-data release](https://github.com/rajain08/AI-Model-Concept-Drift/releases/tag/v1.2-failure-analysis-data)
+(no model needed):
+
+```bash
+for f in processed.zip predictions_data.zip; do
+  curl -L -o $f https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.2-failure-analysis-data/$f
+done
+python scripts/failure_analysis.py
+```
+
+Windows (PowerShell):
+
+```powershell
+foreach ($f in "processed.zip", "predictions_data.zip") {
+  curl.exe -L -o $f "https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.2-failure-analysis-data/$f"
+}
+python scripts\failure_analysis.py
+```
+
+> **Expected:** `DONE. All message IDs and labels matched.` Total errors:
+> Baseline 537, LOMO 660, LoRA 42. `git diff --ignore-cr-at-eol
+> results/failure_analysis/*.csv` shows no changes (the two charts may differ
+> slightly in font rendering).
+
 ### Notes
 
-- Steps 4–9 overwrite some committed files in `results/`. To put the
+- Steps 4–10 overwrite some committed files in `results/`. To put the
   originals back: `git checkout -- results/`
 - The data step writes a local SQLite warehouse and log to `warehouse/`.
   Generated data is not committed; the raw-data hashes in

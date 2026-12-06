@@ -8,6 +8,11 @@ disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 Commands are for macOS / Linux. On Windows, use PowerShell: steps 2–6 and 9
 work as written, and steps 1, 7 and 8 have a Windows version below them.
 
+> [!TIP]
+> **Two ways to run it:** follow steps 1–9 one at a time, or do step 1 and then
+> run everything else with one command. See
+> [Shortcut](#shortcut-run-steps-2-to-9-with-one-command).
+
 ### 1. Set up (~5 min)
 
 Open a terminal in the folder where you want the project, for example your
@@ -38,6 +43,26 @@ python -m pip install -r requirements.txt
 If you open a new terminal later, `cd` into the folder and activate the
 environment again (`source .venv/bin/activate`, or
 `.\.venv\Scripts\Activate.ps1` on Windows).
+
+### Shortcut: run steps 2 to 9 with one command
+
+> [!TIP]
+> After step 1, open the Ollama app, then run (same command on macOS and Windows):
+>
+> ```bash
+> python scripts/reproduce_all.py
+> ```
+>
+> It runs steps 2–9, compares every result with the committed one, and ends
+> with a PASS/FAIL table. The table is also saved to
+> `results/reproduction/REPORT.md` with your computer, package and Ollama
+> versions. Your results go to `results/reproduction/`, so the committed files
+> are not changed.
+>
+> - No GPU: `python scripts/reproduce_all.py --skip lora benchmark`
+> - Rerun only some steps: `python scripts/reproduce_all.py --only drift ablation`
+
+Or follow steps 2–9 one at a time below.
 
 ### 2. Build the data (~5 s)
 

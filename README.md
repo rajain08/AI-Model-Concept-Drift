@@ -10,6 +10,12 @@ work as written, and steps 1, 7 and 8 have a Windows version below them.
 
 ### 1. Set up (~5 min)
 
+Open a terminal in the folder where you want the project, for example your
+home folder (a new terminal starts there). The commands below create an
+`AI-Model-Concept-Drift` folder inside it (pick another folder if one with that
+name already exists) and move into it. Run every later step from inside
+`AI-Model-Concept-Drift`, all in the same terminal.
+
 ```bash
 git clone https://github.com/rajain08/AI-Model-Concept-Drift.git
 cd AI-Model-Concept-Drift

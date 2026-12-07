@@ -27,3 +27,5 @@ processed.zip
 predictions_data.zip
 results/failure_analysis/all_verified_errors.csv
 results/failure_analysis/100_verified_error_examples.csv
+results/demo.db
+warehouse/

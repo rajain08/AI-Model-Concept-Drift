@@ -246,6 +246,60 @@ python scripts\failure_analysis.py
 - A complete passing run (34 of 34 checks, Apple M4 Mac) is saved in
   [docs/reproduction/](docs/reproduction/REPORT_2026-12-06_apple-m4.md).
 
+## Running the cloud prototype (optional)
+
+The prototype serves predictions and online drift checks over HTTP. It uses
+Ollama with `llama3.2:3b` by default, so start Ollama and pull the model as
+described in step 3 above.
+
+In one terminal, start the service from the repository root:
+
+```bash
+python scripts/cloud_prototype.py
+```
+
+Windows (PowerShell):
+
+```powershell
+python scripts\cloud_prototype.py
+```
+
+The service listens on port `8080`. In another terminal, check that it is
+ready:
+
+```bash
+curl http://localhost:8080/health
+```
+
+Windows (PowerShell):
+
+```powershell
+Invoke-RestMethod http://localhost:8080/health
+```
+
+Then submit the full stream to the running service:
+
+```bash
+python scripts/run_cloud_pipeline.py --output-dir results/cloud_pipeline
+```
+
+Windows (PowerShell):
+
+```powershell
+python scripts\run_cloud_pipeline.py --output-dir results\cloud_pipeline
+```
+
+This sends the 2,800 stream messages, saves predictions and window metrics,
+and runs the repository drift detectors. For a 100-message smoke test, add
+`--limit 100 --skip-detectors`. The built-in online detector is a simple
+text-feature check; the pipeline's benchmark detectors run separately. Add
+`--run-adaptation` to run the optional offline adaptation stage after the
+full-stream detector stage. Stop the service with `Ctrl+C`.
+
+The service database defaults to `results/cloud_prototype.db` and persists
+between runs. For an isolated run, set `PROTOTYPE_DB` when starting the service
+and pass the same path with `--db-path` to `run_cloud_pipeline.py`.
+
 
 ## Concept drift benchmark
 

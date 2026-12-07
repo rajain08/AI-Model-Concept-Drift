@@ -17,12 +17,19 @@ No fine-tuning, RAG, or other adaptation is applied.
 ## Environment
 
 - Python 3.10
-- Ollama 0.40.6
+- Ollama 0.40.6 (first run)
 - Model: llama3.2:3b
 - Few-shot sampling seed: 29822
 - Temperature: 0
 - Maximum generated tokens: 128
 - Local execution on macOS
+
+Verified reproduction (December 2026, `scripts/reproduce_all.py`, 34 of 34
+checks passed):
+
+- Ollama 0.40.19 (recommended; see README step 3)
+- llama3.2:3b model digest:
+  `a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72`
 
 ## Dataset preparation
 

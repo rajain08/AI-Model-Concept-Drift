@@ -2,7 +2,7 @@
 
 ## Reproduce the results
 
-**You need:** Python 3.12, [Ollama](https://ollama.com), about 12 GB of free
+**You need:** Python 3.12 or newer (tested on 3.12 and 3.14), [Ollama](https://ollama.com), about 12 GB of free
 disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 
 Commands are for macOS / Linux. On Windows, use PowerShell: steps 2–6 and 9
@@ -232,6 +232,8 @@ python scripts\failure_analysis.py
     `python -m pip install -r requirements-lock.txt`
   - `requirements-lora.txt`: the RunPod CUDA setup used to train the benchmark
     adapters.
+- A complete passing run (34 of 34 checks, Apple M4 Mac) is saved in
+  [docs/reproduction/](docs/reproduction/REPORT_2026-12-06_apple-m4.md).
 
 
 ## Concept drift benchmark

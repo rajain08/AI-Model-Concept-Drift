@@ -29,6 +29,14 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
+Intel Mac: PyTorch no longer supports Intel Macs (the last version is 2.2.2),
+so the install above fails. Replace the last line with this one, which installs
+everything except the three PyTorch packages, and skip steps 7–8:
+
+```bash
+grep -v -E '^(torch|transformers|accelerate)==' requirements.txt | python -m pip install -r /dev/stdin
+```
+
 Windows (PowerShell):
 
 ```powershell
@@ -59,7 +67,7 @@ environment again (`source .venv/bin/activate`, or
 > versions. Your results go to `results/reproduction/`, so the committed files
 > are not changed.
 >
-> - No GPU: `python scripts/reproduce_all.py --skip lora benchmark`
+> - No GPU, or an Intel Mac: `python scripts/reproduce_all.py --skip lora benchmark`
 > - Rerun only some steps: `python scripts/reproduce_all.py --only drift ablation`
 
 Or follow steps 2–10 one at a time below.
@@ -131,6 +139,7 @@ Steps 7–8 need a GPU (Apple Silicon or NVIDIA). On Windows, pip installs a
 CPU-only PyTorch: with an NVIDIA GPU, first install the CUDA build of PyTorch
 (see [pytorch.org](https://pytorch.org/get-started/locally/)). Without a GPU,
 the model runs on the CPU, needs about 16 GB of free RAM, and takes hours.
+Steps 7–8 do not run on Intel Macs (see step 1); the other steps do.
 
 The first run downloads the Llama model (6.5 GB). The `unauthenticated
 requests` warning and the `score.weight | MISSING` message are normal.

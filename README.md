@@ -83,6 +83,9 @@ environment again (`source .venv/bin/activate`, or
 
 Or follow steps 2–10 one at a time below.
 
+Each step saves its output in `results/reproduction/` (not tracked by git), so
+the official results in `results/` are never changed.
+
 ### 2. Build the data (~5 s)
 
 ```bash
@@ -107,17 +110,17 @@ ollama pull llama3.2:3b
 ### 4. Baseline (~15 min)
 
 ```bash
-python scripts/evaluate_baseline.py --output-dir results/baseline_full
+python scripts/evaluate_baseline.py --output-dir results/reproduction/baseline
 ```
 
 > **Expected:** spam `f1` of about **0.49** for UCI and **0.875** for Super SMS.
-> Results can differ by up to 0.005 from the official ones because Ollama varies
+> Results can differ by up to 0.01 from the official ones because Ollama varies
 > slightly between machines (see `BASELINE_README.md`).
 
 ### 5. Window baseline (~11 min)
 
 ```bash
-python scripts/evaluate_windows.py --output-dir results/window_baseline
+python scripts/evaluate_windows.py --output-dir results/reproduction/window_baseline
 ```
 
 > **Expected last window:** `Window 14 (post_drift): n=200, accuracy=80.50%, F1=66.67%`
@@ -125,7 +128,7 @@ python scripts/evaluate_windows.py --output-dir results/window_baseline
 ### 6. Drift detection (~5 s)
 
 ```bash
-python scripts/detect_drift.py
+python scripts/detect_drift.py --predictions-path results/reproduction/window_baseline/predictions.csv --output-dir results/reproduction/drift_detection
 ```
 
 > **Expected summary table:** ADWIN `None`, KS window `8`, PSI window `9`, MMD window `7`,
@@ -141,14 +144,14 @@ python scripts/evaluate_lora_adapter.py \
   --eval-only \
   --adapter-path lora_adapter_seed29822.zip \
   --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
-  --output-dir results/lora_eval_seed29822
+  --output-dir results/reproduction/lora_eval_seed29822
 ```
 
 Windows (PowerShell):
 
 ```powershell
 curl.exe -L -o lora_adapter_seed29822.zip https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.0-lora-adapter/lora_adapter_seed29822.zip
-python scripts\evaluate_lora_adapter.py --eval-only --adapter-path lora_adapter_seed29822.zip --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir results\lora_eval_seed29822
+python scripts\evaluate_lora_adapter.py --eval-only --adapter-path lora_adapter_seed29822.zip --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir results\reproduction\lora_eval_seed29822
 ```
 
 Steps 7–8 need a GPU (Apple Silicon or NVIDIA). On Windows, pip installs a
@@ -173,7 +176,7 @@ for seed in 29822 29823 29824; do
     --eval-only \
     --adapter-path benchmark_adapters/lora_adapter_seed$seed.zip \
     --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
-    --output-dir results/lora_eval_bench_$seed
+    --output-dir results/reproduction/lora_eval_bench_$seed
 done
 ```
 
@@ -183,7 +186,7 @@ Windows (PowerShell):
 mkdir benchmark_adapters
 foreach ($seed in 29822, 29823, 29824) {
   curl.exe -L -o "benchmark_adapters\lora_adapter_seed$seed.zip" "https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.1-benchmark-adapters/lora_adapter_seed$seed.zip"
-  python scripts\evaluate_lora_adapter.py --eval-only --adapter-path "benchmark_adapters\lora_adapter_seed$seed.zip" --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir "results\lora_eval_bench_$seed"
+  python scripts\evaluate_lora_adapter.py --eval-only --adapter-path "benchmark_adapters\lora_adapter_seed$seed.zip" --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 --output-dir "results\reproduction\lora_eval_bench_$seed"
 }
 ```
 
@@ -200,11 +203,11 @@ foreach ($seed in 29822, 29823, 29824) {
 ### 9. Ablation study (~1 min)
 
 ```bash
-python scripts/run_ablation.py
+python scripts/run_ablation.py --output-dir results/reproduction/ablation
 ```
 
-> **Expected:** `git diff --ignore-cr-at-eol results/ablation/` shows only the
-> `runtime_seconds` line changing.
+> **Expected:** `git diff --no-index --ignore-cr-at-eol results/ablation results/reproduction/ablation`
+> shows only the `runtime_seconds` line changing.
 
 ### 10. Failure analysis (~10 s)
 
@@ -216,7 +219,7 @@ Uses the saved predictions from the
 for f in processed.zip predictions_data.zip; do
   curl -L -o $f https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.2-failure-analysis-data/$f
 done
-python scripts/failure_analysis.py
+python scripts/failure_analysis.py --output-dir results/reproduction/failure_analysis
 ```
 
 Windows (PowerShell):
@@ -225,18 +228,18 @@ Windows (PowerShell):
 foreach ($f in "processed.zip", "predictions_data.zip") {
   curl.exe -L -o $f "https://github.com/rajain08/AI-Model-Concept-Drift/releases/download/v1.2-failure-analysis-data/$f"
 }
-python scripts\failure_analysis.py
+python scripts\failure_analysis.py --output-dir results\reproduction\failure_analysis
 ```
 
 > **Expected:** `DONE. All message IDs and labels matched.` Total errors:
-> Baseline 537, LOMO 660, LoRA 42. `git diff --ignore-cr-at-eol
-> results/failure_analysis/*.csv` shows no changes (the two charts may differ
-> slightly in font rendering).
+> Baseline 537, LOMO 660, LoRA 42. `git diff --no-index --ignore-cr-at-eol --stat
+> results/failure_analysis results/reproduction/failure_analysis` lists only the
+> two charts (they may differ slightly in font rendering).
 
 ### Notes
 
-- Steps 4–10 overwrite some committed files in `results/`. To put the
-  originals back: `git checkout -- results/`
+- Steps 4–10 save their output in `results/reproduction/`, which git ignores,
+  so the committed results are not changed.
 - The data step writes a local SQLite warehouse and log to `warehouse/`.
   Generated data is not committed; the raw-data hashes in
   `data/raw/manifest.json` are checked on every run.
@@ -285,13 +288,13 @@ Invoke-RestMethod http://localhost:8080/health
 Then submit the full stream to the running service:
 
 ```bash
-python scripts/run_cloud_pipeline.py --output-dir results/cloud_pipeline
+python scripts/run_cloud_pipeline.py --output-dir results/reproduction/cloud_pipeline
 ```
 
 Windows (PowerShell):
 
 ```powershell
-python scripts\run_cloud_pipeline.py --output-dir results\cloud_pipeline
+python scripts\run_cloud_pipeline.py --output-dir results\reproduction\cloud_pipeline
 ```
 
 This sends the 2,800 stream messages, saves predictions and window metrics,
@@ -350,7 +353,7 @@ python scripts/evaluate_lora_adapter.py \
   --eval-only \
   --adapter-path lora_adapter_seed29822.zip \
   --model-revision d4446454d87d51aa42e1fb174f25acc5f8762331 \
-  --output-dir results/lora_eval_seed29822
+  --output-dir results/reproduction/lora_eval_seed29822
 ```
 
 *(Works natively on **Apple Silicon Mac MPS**, **NVIDIA CUDA**, or **CPU** via `--device auto|mps|cuda|cpu` in `bfloat16`; accepts the downloaded `.zip` directly, an extracted adapter directory, or `adapter_model.pt`; automatically reuses any saved decision threshold or defaults to `0.50`; add `--limit 16` for a quick smoke check.)*

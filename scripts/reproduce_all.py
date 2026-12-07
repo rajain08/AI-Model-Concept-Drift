@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 OLLAMA_URL = "http://localhost:11434"
 OLLAMA_MODEL = "llama3.2:3b"
+OLLAMA_VERSION = "0.40.19"  # version of the verified 34/34 run
 HF_REVISION = "d4446454d87d51aa42e1fb174f25acc5f8762331"
 RELEASES = "https://github.com/rajain08/AI-Model-Concept-Drift/releases/download"
 BENCH_SEEDS = (29822, 29823, 29824)
@@ -228,9 +229,14 @@ class Reproduction:
             self.ollama("/api/pull", {"model": OLLAMA_MODEL, "stream": False}, timeout=None)
             models = {m["name"]: m for m in self.ollama("/api/tags")["models"]}
         digest = models[OLLAMA_MODEL]["digest"]
+        first_check = "ollama" not in self.environment
         self.environment.update({"ollama": version, "ollama_model_digest": digest})
         (self.out / "environment.json").write_text(json.dumps(self.environment, indent=2) + "\n", encoding="utf-8")
         self.say(f"  Ollama {version}, {OLLAMA_MODEL} digest {digest[:12]}")
+        if first_check and version != OLLAMA_VERSION:
+            self.say(f"  NOTE: the verified run used Ollama {OLLAMA_VERSION}. Other versions can give "
+                     "slightly different baseline results. To install it: "
+                     f"https://github.com/ollama/ollama/releases/tag/v{OLLAMA_VERSION}")
 
     def step_baseline(self, args) -> None:
         self.ensure_ollama()

@@ -2,7 +2,7 @@
 
 ## Reproduce the results
 
-**You need:** Python 3.12 or newer (tested on 3.12 and 3.14), [Ollama](https://ollama.com), about 12 GB of free
+**You need:** Python 3.12 or newer (tested on 3.12 and 3.14), [Ollama](https://ollama.com) 0.40.19 (see step 3), about 12 GB of free
 disk space, and about 1.5 hours (times below are from an Apple M4 Mac).
 
 Commands are for macOS / Linux. On Windows, use PowerShell: steps 2–6 and 9
@@ -98,6 +98,11 @@ Open the Ollama app first and keep it open for steps 3–5.
 ```bash
 ollama pull llama3.2:3b
 ```
+
+> [!NOTE]
+> Use the same Ollama version as our verified run, **0.40.19**, to get the
+> closest results. Check yours with `ollama --version`; if it differs, install
+> [Ollama 0.40.19](https://github.com/ollama/ollama/releases/tag/v0.40.19).
 
 ### 4. Baseline (~15 min)
 

@@ -17,9 +17,12 @@ import csv
 import json
 import os
 import platform
+import shutil
+import ssl
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from importlib import metadata
@@ -49,6 +52,8 @@ FAILURE_DATA_SHA256 = {
 
 # Model outputs vary slightly across hardware; deterministic steps must match exactly.
 F1_TOLERANCE = 0.01  # 1 percentage point
+SSL_TIP = ('Python could not verify the SSL certificate. If you installed Python from python.org '
+           'on a Mac, run: open "/Applications/Python 3.12/Install Certificates.command"')
 
 STEPS = ("env", "data", "baseline", "windows", "drift", "lora", "benchmark", "ablation", "failure")
 STEP_TITLES = {
@@ -132,7 +137,19 @@ class Reproduction:
         target.parent.mkdir(parents=True, exist_ok=True)
         self.say(f"Downloading {url}")
         partial = target.with_suffix(".part")
-        urllib.request.urlretrieve(url, partial)
+        try:
+            urllib.request.urlretrieve(url, partial)
+        except urllib.error.URLError as error:
+            if not isinstance(error.reason, ssl.SSLCertVerificationError):
+                raise
+            # Python from python.org on macOS has no certificates until
+            # "Install Certificates.command" is run; curl uses the system ones.
+            self.say(f"  {SSL_TIP}")
+            curl = shutil.which("curl")
+            if curl is None:
+                raise RuntimeError(f"Download failed (SSL certificate). {SSL_TIP}") from error
+            self.say("  Retrying the download with curl...")
+            subprocess.run([curl, "-fsSL", "-o", str(partial), url], check=True)
         partial.replace(target)
         return target
 
@@ -256,7 +273,14 @@ class Reproduction:
             self.check("drift", expected[key]["detector"], g, e, "PASS" if g == e else "FAIL")
 
     def has_gpu(self, args, step: str) -> bool:
-        if args.allow_cpu or not self.environment.get("accelerator", "cpu").startswith("cpu"):
+        accelerator = self.environment.get("accelerator", "cpu")
+        if accelerator.startswith("unknown"):
+            self.check(step, "Skipped: PyTorch not installed", "-", "-", "SKIP")
+            self.say("  (Install requirements.txt with a native Python: on an Apple Silicon Mac, "
+                     "`python -c \"import platform; print(platform.machine())\"` must print arm64. "
+                     "Intel Macs cannot run the LoRA steps; see README step 1.)")
+            return False
+        if args.allow_cpu or not accelerator.startswith("cpu"):
             return True
         self.check(step, "Skipped: no GPU found", "-", "-", "SKIP")
         self.say("  (Use --allow-cpu to run on the CPU: needs ~16 GB free RAM and takes hours.)")

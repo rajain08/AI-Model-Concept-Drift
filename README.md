@@ -37,6 +37,17 @@ everything except the three PyTorch packages, and skip steps 7–8:
 grep -v -E '^(torch|transformers|accelerate)==' requirements.txt | python -m pip install -r /dev/stdin
 ```
 
+Two Mac problems and their fixes:
+
+- **Apple Silicon Mac, but torch does not install:** your Python is an Intel
+  build (common with old Anaconda installs). `python -c "import platform;
+  print(platform.machine())"` must print `arm64`. If it prints `x86_64`,
+  install Python 3.12 from [python.org](https://www.python.org/downloads/macos/),
+  delete `.venv` and run the commands above again with `python3.12`.
+- **`CERTIFICATE_VERIFY_FAILED` when downloading:** Python from python.org needs
+  its certificates installed once:
+  `open "/Applications/Python 3.12/Install Certificates.command"`
+
 Windows (PowerShell):
 
 ```powershell
